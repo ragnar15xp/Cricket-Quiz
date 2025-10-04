@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Advanced Cricket Quiz</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <style>
+    :root{
+      --bg1:#0f172a; --bg2:#0b1220;
+      --card:#0b1228; --accent:#06b6d4;
+      --good:#16a34a; --bad:#ef4444; --muted:#94a3b8;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;
+      background: 
+        linear-gradient(135deg, rgba(15,23,42,0.8), rgba(11,18,32,0.8)),
+        url('https://images.unsplash.com/photo-1598514982430-178488a4aadb?auto=format&fit=crop&w=1470&q=80') no-repeat center center fixed;
+      background-size: cover;
+      color:#e6eef8; min-height:100vh; display:flex; align-items:center; justify-content:center;
+      padding:24px;
+    }
+    .wrap{width:100%; max-width:880px;}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+    h1{font-size:20px;margin:0}
+    .meta{color:var(--muted); font-size:13px}
+    .card{
+      background:linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));
+      border-radius:12px; padding:20px; box-shadow:0 8px 30px rgba(2,6,23,0.7);
+      backdrop-filter: blur(4px);
+    }
+    .top-row{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:12px}
+    .timer{font-weight:600; color:var(--accent)}
+    .progress{font-size:13px;color:var(--muted)}
+    .question{font-size:18px; margin:14px 0 18px}
+    .options{display:grid;gap:10px}
+    button.opt{
+      background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.04);
+      padding:12px 14px; border-radius:8px; width:100%; text-align:left; cursor:pointer; color:inherit;
+      transition:transform .12s, box-shadow .12s;
+    }
+    button.opt:hover{transform:translateY(-4px)}
+    button.opt.correct{background:linear-gradient(90deg, rgba(16,185,129,0.14), rgba(16,185,129,0.08)); border-color:rgba(16,185,129,0.35); box-shadow:0 6px 18px rgba(16,185,129,0.08)}
+    button.opt.wrong{background:linear-gradient(90deg, rgba(239,68,68,0.12), rgba(239,68,68,0.06)); border-color:rgba(239,68,68,0.26)}
+    .controls{display:flex;gap:8px;align-items:center;margin-top:16px;justify-content:space-between}
+    .small{font-size:13px;color:var(--muted)}
+    .btn{background:var(--accent); color:#042027; border:0; padding:10px 14px; border-radius:8px; cursor:pointer; font-weight:600}
+    .outline{background:transparent;border:1px solid rgba(255,255,255,0.06); padding:10px 12px; border-radius:8px; cursor:pointer; color:var(--muted)}
+    .score-area{text-align:center;padding:26px 8px}
+    .score-area h2{margin:8px 0 6px}
+    .footer{margin-top:12px;text-align:center;color:var(--muted);font-size:13px}
+    @media (max-width:600px){
+      .question{font-size:16px}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Advanced Cricket Quiz</h1>
+      <div class="meta">Randomized questions • instant feedback</div>
+    </header>
+
+    <div class="card" id="quizCard">
+      <div class="top-row">
+        <div>
+          <div class="progress" id="progress">Question 1 / 1</div>
+          <div class="question" id="question">Loading...</div>
+        </div>
+        <div style="text-align:right">
+          <div class="timer">Time left: <span id="timeDisplay">20</span>s</div>
+          <div class="small" id="scoreMini">Score: 0</div>
+        </div>
+      </div>
+
+      <div class="options" id="options"></div>
+
+      <div class="controls">
+        <div class="small" id="feedback"></div>
+        <div>
+          <button class="outline" id="skipBtn">Skip</button>
+          <button class="btn" id="nextBtn" style="display:none">Next</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="resultCard" style="display:none;margin-top:14px">
+      <div class="score-area" id="scoreArea">
+        <h2>Result</h2>
+        <div id="resultText">You scored 0 / 0</div>
+        <div style="margin-top:14px">
+          <button class="btn" id="restartBtn">Restart Quiz</button>
+          <button class="outline" id="reviewBtn">Review Answers</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">Tip: You can skip a tough question with Skip. Questions & options are randomized each run.</div>
+  </div>
+
+  <script>
+    // Quiz data
+    const ORIGINAL_QUIZ = [
+      { q: "Who is known as the “Little Master” in cricket?", options: ["Brian Lara","Sachin Tendulkar","Sunil Gavaskar","Ricky Ponting"], a: "Sachin Tendulkar" },
+      { q: "Which country won the first-ever Cricket World Cup in 1975?", options: ["West Indies","Australia","England","India"], a: "West Indies" },
+      { q: "How many times has India won the ICC Cricket World Cup?", options: ["Once","Twice","Thrice","Four times"], a: "Twice" },
+      { q: "What does LBW stand for in cricket?", options: ["Long Ball Wide","Leg Before Wicket","Left Behind Wicket","Leg Ball Wide"], a: "Leg Before Wicket" },
+      { q: "Who holds the record for the highest individual score in Test cricket?", options: ["Sachin Tendulkar","Brian Lara","Don Bradman","Ricky Ponting"], a: "Brian Lara" },
+      { q: "In T20 cricket, what is the maximum number of overs allowed per team?", options: ["10","15","20","50"], a: "20" },
+      { q: "Which cricketer is known as “The Wall”?", options: ["Rahul Dravid","Jacques Kallis","Allan Border","Kumar Sangakkara"], a: "Rahul Dravid" },
+      { q: "The term “Doosra” is commonly associated with which type of delivery in cricket?", options: ["Inswing","Off-break","Leg-break","Off-cutter"], a: "Off-break" },
+      { q: "Who is the only cricketer to have scored 100 international centuries?", options: ["Ricky Ponting","Virat Kohli","Sachin Tendulkar","Brian Lara"], a: "Sachin Tendulkar" },
+      { q: "Which country has won the most ICC Cricket World Cups?", options: ["Australia","India","West Indies","England"], a: "Australia" },
+      { q: "What is the highest team score in Test cricket history?", options: ["952/6","914/4","903/7","849/9"], a: "952/6" },
+      { q: "Who is the fastest bowler to reach 300 wickets in Test cricket?", options: ["Dale Steyn","Wasim Akram","Malcolm Marshall","Dennis Lillee"], a: "Dale Steyn" },
+      { q: "Which cricketer has taken the most catches in Test cricket?", options: ["Rahul Dravid","Ricky Ponting","Jacques Kallis","Mahela Jayawardene"], a: "Mahela Jayawardene" },
+      { q: "When did India play its first Test match?", options: ["25 June 1932","15 August 1947","26 January 1950","2 October 1869"], a: "25 June 1932" },
+      { q: "Who was the first batsman ever to score a century for India in Test cricket?", options: ["Vinoo Mankad","Vijay Hazare","Lala Amarnath","Sunil Gavaskar"], a: "Lala Amarnath" },
+      { q: "Which year did India win their first Cricket World Cup?", options: ["1975","1983","2003","2011"], a: "1983" },
+      { q: "Who won the ICC Champions Trophy in 2013?", options: ["Australia","England","India","South Africa"], a: "India" },
+      { q: "Full form of ODI?", options: ["Open Day International","One Day International","Official Day International","Original Day International"], a: "One Day International" },
+      { q: "Who is known as the “God of Cricket”?", options: ["Viv Richards","Sachin Tendulkar","Gary Sobers","Don Bradman"], a: "Sachin Tendulkar" },
+      { q: "Which cricket team is known as “Men in Blue”?", options: ["England","Australia","India","New Zealand"], a: "India" },
+      { q: "Who holds the record for the fastest century in One Day Internationals?", options: ["AB de Villiers","Shahid Afridi","Chris Gayle","Virender Sehwag"], a: "AB de Villiers" },
+      { q: "The term “silly point” is associated with which fielding position in cricket?", options: ["Close to the bowler","Behind the wicketkeeper","Near the boundary line","In the slips"], a: "Close to the bowler" },
+      { q: "Which cricket stadium is known as the “Home of Cricket”?", options: ["The Gabba","Wankhede Stadium","Lord’s Cricket Ground","Eden Gardens"], a: "Lord’s Cricket Ground" },
+      { q: "Who has taken the most number of One Day International (ODI) wickets?", options: ["Muttiah Muralitharan","Shane Warne","Anil Kumble","Wasim Akram"], a: "Muttiah Muralitharan" },
+      { q: "In which year was the Indian Premier League (IPL) inaugurated?", options: ["2008","2010","2006","2012"], a: "2008" },
+      { q: "Who is the only cricketer to score six sixes in an over in a World Cup match?", options: ["Yuvraj Singh","Herschelle Gibbs","Chris Gayle","Kevin O’Brien"], a: "Herschelle Gibbs" },
+      { q: "What does the cricket term “Maiden” mean?", options: ["A bowler’s wife","A female cricketer","An over with no runs scored","A new cricket ball"], a: "An over with no runs scored" },
+      { q: "Who is the current (as of 2024) Test captain of the Indian cricket team?", options: ["Virat Kohli","Rohit Sharma","Ajinkya Rahane","KL Rahul"], a: "Rohit Sharma" },
+      { q: "Which cricketer is known as “Rawalpindi Express”?", options: ["Shoaib Akhtar","Waqar Younis","Imran Khan","Wasim Akram"], a: "Shoaib Akhtar" },
+      { q: "Who is the first Indian woman to score a double century in a Test match?", options: ["Mithali Raj","Harmanpreet Kaur","Smriti Mandhana","Poonam Raut"], a: "Mithali Raj" }
+    ];
+
+    // utils
+    function shuffle(arr){ const a = arr.slice(); for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+    // app state
+    let questions = [], currentIndex=0, score=0, timer=null, timeLeft=20, userAnswers=[];
+
+    // dom refs
+    const qEl = document.getElementById('question');
+    const optsEl = document.getElementById('options');
+    const progressEl = document.getElementById('progress');
+    const timeEl = document.getElementById('timeDisplay');
+    const scoreMini = document.getElementById('scoreMini');
+    const feedbackEl = document.getElementById('feedback');
+    const nextBtn = document.getElementById('nextBtn');
+    const skipBtn = document.getElementById('skipBtn');
+    const quizCard = document.getElementById('quizCard');
+    const resultCard = document.getElementById('resultCard');
+    const resultText = document.getElementById('resultText');
+    const restartBtn = document.getElementById('restartBtn');
+    const reviewBtn = document.getElementById('reviewBtn');
+
+    function startQuiz(){ questions = shuffle(ORIGINAL_QUIZ); currentIndex=0; score=0; userAnswers=[]; resultCard.style.display='none'; quizCard.style.display=''; scoreMini.textContent="Score: 0"; loadQuestion(); }
+
+    function startTimer(){ clearInterval(timer); timeLeft=20; timeEl.textContent=timeLeft; timer=setInterval(()=>{ timeLeft--; timeEl.textContent=timeLeft; if(timeLeft<=0){ clearInterval(timer); handleTimeout(); } },1000); }
+
+    function loadQuestion(){ clearInterval(timer); nextBtn.style.display='none'; feedbackEl.textContent=''; const cur=questions[currentIndex]; progressEl.textContent=`Question ${currentIndex+1} / ${questions.length}`; qEl.textContent=cur.q; const shuffledOptions=shuffle(cur.options); optsEl.innerHTML=''; shuffledOptions.forEach(opt=>{ const btn=document.createElement('button'); btn.className='opt'; btn.type='button'; btn.textContent=opt; btn.onclick=()=>selectOption(btn,opt,cur.a); optsEl.appendChild(btn); }); startTimer(); }
+
+    function selectOption(btn,chosen,correct){ Array.from(optsEl.children).forEach(b=>b.disabled=true); clearInterval(timer); userAnswers.push({index:currentIndex,q:questions[currentIndex].q,chosen,correct}); if(chosen===correct){ btn.classList.add('correct'); feedbackEl.textContent='Correct ✅'; score++; scoreMini.textContent=`Score: ${score}`; } else { btn.classList.add('wrong'); feedbackEl.textContent=`Wrong — correct: ${correct}`; Array.from(optsEl.children).forEach(b=>{ if(b.textContent===correct)b.classList.add('correct'); }); } setTimeout(()=>{ nextBtn.style.display=''; },500); }
+
+    function handleTimeout(){ userAnswers.push({index:currentIndex,q:questions[currentIndex].q,chosen:null,correct:questions[currentIndex].a}); feedbackEl.textContent=`Time up — correct: ${questions[currentIndex].a}`; Array.from(optsEl.children).forEach(b=>{ b.disabled=true; if(b.textContent===questions[currentIndex].a) b.classList.add('correct'); }); setTimeout(()=>{ nextBtn.style.display=''; },800); }
+
+    function nextQuestion(){ currentIndex++; if(currentIndex<questions.length) loadQuestion(); else endQuiz(); }
+
+    function skipQuestion(){ clearInterval(timer); userAnswers.push({index:currentIndex,q:questions[currentIndex].q,chosen:null,correct:questions[currentIndex].a}); feedbackEl.textContent=`Skipped — correct: ${questions[currentIndex].a}`; Array.from(optsEl.children).forEach(b=>{ b.disabled=true; if(b.textContent===questions[currentIndex].a) b.classList.add('correct'); }); setTimeout(()=>{ nextBtn.style.display=''; },500); }
+
+    function endQuiz(){ clearInterval(timer); quizCard.style.display='none'; resultCard.style.display=''; resultText.textContent=`You scored ${score} / ${questions.length}`; }
+
+    function reviewAnswers(){ let reviewWin=window.open('','_blank','width=700,height=700,scrollbars=yes'); const html=[]; html.push('<html><head><title>Review Answers</title><style>body{font-family:Arial;padding:16px;background:#071028;color:#e6eef8} h2{color:#7dd3fc} li{margin:10px 0;padding:10px;border-radius:6px;background:rgba(255,255,255,0.02)} .correct{color:#86efac} .wrong{color:#fda4af}</style></head><body>'); html.push('<h2>Review — your answers</h2>'); html.push('<ol>'); userAnswers.forEach((ua,i)=>{ const q=ua.q; const chosen=ua.chosen===null?'<em>— skipped / no answer</em>':ua.chosen; const correct=ua.correct; const ok=ua.chosen===correct; html.push(`<li><strong>Q:</strong> ${q}<br><strong>Your:</strong> ${chosen}<br><strong>Correct:</strong> ${correct} <span style="margin-left:10px">${ok?'✅':'❌'}</span></li>`); }); html.push('</ol><p>Close this tab to return.</p></body></html>'); reviewWin.document.write(html.join('')); reviewWin.document.close(); }
+
+    nextBtn.addEventListener('click',()=>{ nextBtn.style.display='none'; feedbackEl.textContent=''; nextQuestion(); });
+    skipBtn.addEventListener('click',()=>{ if(Array.from(optsEl.children).some(b=>b.disabled)) return; skipQuestion(); });
+    restartBtn.addEventListener('click',startQuiz);
+    reviewBtn.addEventListener('click',reviewAnswers);
+
+    startQuiz();
+  </script>
+</body>
+</html>
